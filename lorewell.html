@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lorewell — Explore the World's Cultures</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--gold:#C9A87C;--gold-light:#E8D5B0;--gold-dark:#9A7A52;--cream:#FAF7F2;--cream-dark:#F0EAE0;--brown:#3D2B1F;--text:#2C1810;--text-muted:#7A6258;--dark:#1A0F0A;--dark-mid:#2A1A12;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--cream);color:var(--text);overflow-x:hidden;}
+.font-display{font-family:'Cormorant Garamond',serif;}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--cream-dark);}
+::-webkit-scrollbar-thumb{background:var(--gold);border-radius:3px;}
+.grain-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:0.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+.custom-cursor{width:18px;height:18px;border:1px solid var(--gold);border-radius:50%;position:fixed;pointer-events:none;z-index:9998;transition:transform 0.15s ease,width 0.3s ease,height 0.3s ease;transform:translate(-50%,-50%);mix-blend-mode:multiply;}
+.custom-cursor.hover{width:50px;height:50px;background:rgba(201,168,124,0.08);}
+.nav-glass{background:rgba(26,15,10,0.95);backdrop-filter:blur(20px);}
+.story-card{transition:all 0.5s cubic-bezier(0.23,1,0.32,1);cursor:pointer;position:relative;overflow:hidden;}
+.story-card:hover{transform:translateY(-5px);}
+.story-card:hover .story-image{transform:scale(1.06);}
+.story-card:hover .story-overlay{opacity:1 !important;}
+.story-card.hidden-card{display:none;}
+.region-badge{position:absolute;top:1rem;left:1rem;background:var(--gold);color:var(--dark);padding:0.2rem 0.75rem;font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;z-index:20;}
+.category-badge{position:absolute;top:1rem;right:1rem;background:rgba(26,15,10,0.75);color:var(--gold-light);padding:0.2rem 0.75rem;font-size:0.6rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;z-index:20;backdrop-filter:blur(4px);}
+.filter-btn{transition:all 0.3s ease;border-bottom:2px solid transparent;cursor:pointer;}
+.filter-btn.active{border-bottom-color:var(--gold);color:var(--gold) !important;}
+.story-modal{position:fixed;inset:0;z-index:1000;opacity:0;visibility:hidden;transition:opacity 0.5s ease,visibility 0.5s ease;}
+.story-modal.active{opacity:1;visibility:visible;}
+.story-modal-backdrop{position:absolute;inset:0;background:rgba(26,15,10,0.97);backdrop-filter:blur(10px);}
+.story-modal-content{position:relative;height:100%;overflow-y:auto;overflow-x:hidden;}
+.story-modal-close{position:fixed;top:2rem;right:2rem;z-index:1001;width:44px;height:44px;border-radius:50%;border:1px solid rgba(201,168,124,0.3);background:rgba(26,15,10,0.6);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.3s ease;}
+.story-modal-close:hover{border-color:var(--gold);transform:rotate(90deg);}
+.reading-progress{position:fixed;top:0;left:0;height:2px;background:var(--gold);z-index:1002;width:0%;transition:width 0.1s linear;}
+.culture-card{transition:all 0.4s ease;border:1px solid rgba(201,168,124,0.15);cursor:pointer;}
+.culture-card:hover{border-color:var(--gold);background:var(--cream-dark);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+.fade-up-1{animation:fadeUp 0.8s ease 0.1s both;}
+.fade-up-2{animation:fadeUp 0.8s ease 0.25s both;}
+.fade-up-3{animation:fadeUp 0.8s ease 0.4s both;}
+.fade-up-4{animation:fadeUp 0.8s ease 0.55s both;}
+@media(max-width:768px){.nav-desktop{display:none!important;}}
+</style>
+</head>
+<body class="antialiased">
+
+<div class="grain-overlay"></div>
+<div class="custom-cursor hidden md:block" id="cursor"></div>
+<div class="reading-progress" id="readingProgress"></div>
+
+<!-- NAV -->
+<nav id="navbar" class="fixed top-0 left:0 right-0 left-0 right-0 z-50 transition-all duration-500 -translate-y-full" style="position:fixed;top:0;left:0;right:0;">
+  <div class="nav-glass border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="#" class="font-display text-2xl tracking-wider" style="color:var(--cream);">Lore<span style="color:var(--gold);">well</span></a>
+      <div class="nav-desktop hidden md:flex items-center gap-8 text-xs tracking-widest uppercase" style="color:rgba(255,255,255,0.5);">
+        <a href="#explore" class="hover:text-white transition-colors" style="color:rgba(255,255,255,0.5);">Explore</a>
+        <a href="#regions" class="hover:text-white transition-colors" style="color:rgba(255,255,255,0.5);">Regions</a>
+        <a href="#about" class="hover:text-white transition-colors" style="color:rgba(255,255,255,0.5);">About</a>
+        <a href="#contact" class="px-5 py-2 transition-all" style="border:1px solid rgba(201,168,124,0.3);color:rgba(255,255,255,0.5);">Contact</a>
+      </div>
+      <button id="menuBtn" class="md:hidden" style="color:white;">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div id="mobileMenu" class="fixed inset-0 z-40 transform translate-x-full transition-transform duration-500 flex flex-col justify-center items-center gap-8 text-2xl font-display" style="background:var(--dark);">
+  <a href="#explore" class="transition-colors" style="color:var(--cream);" onclick="closeMobileMenu()">Explore</a>
+  <a href="#regions" class="transition-colors" style="color:var(--cream);" onclick="closeMobileMenu()">Regions</a>
+  <a href="#about" class="transition-colors" style="color:var(--cream);" onclick="closeMobileMenu()">About</a>
+  <a href="#contact" style="color:var(--gold);" onclick="closeMobileMenu()">Contact</a>
+  <button id="closeMenu" class="absolute top-6 right-6" style="color:white;">
+    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M6 18L18 6M6 6l12 12"/></svg>
+  </button>
+</div>
+
+<!-- HERO -->
+<section id="home" class="min-h-screen flex items-end pb-24 relative overflow-hidden" style="background:var(--dark);">
+  <div class="absolute inset-0" style="background:radial-gradient(ellipse at 70% 40%,rgba(201,168,124,0.12) 0%,transparent 60%);"></div>
+  <div class="absolute inset-0" style="background-image:repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(201,168,124,0.03) 60px,rgba(201,168,124,0.03) 61px),repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(201,168,124,0.03) 60px,rgba(201,168,124,0.03) 61px);"></div>
+  <div class="max-w-7xl mx-auto px-6 w-full relative z-10">
+    <div class="max-w-3xl">
+      <div class="fade-up-1 flex items-center gap-4 mb-8">
+        <div style="width:40px;height:1px;background:var(--gold);opacity:0.6;"></div>
+        <span style="font-size:0.65rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);opacity:0.8;">Exploring human heritage</span>
+      </div>
+      <h1 class="font-display fade-up-2" style="font-size:clamp(3.5rem,8vw,7rem);line-height:1.05;color:var(--cream);letter-spacing:-0.01em;">
+        Every culture<br>has a <span style="color:var(--gold);font-style:italic;">story</span><br>worth knowing.
+      </h1>
+      <p class="fade-up-3 mt-8 leading-relaxed max-w-xl" style="font-size:1.05rem;color:rgba(255,255,255,0.45);font-weight:300;">Lorewell is a living library of the world's cultures, customs, legends, and traditions — beautifully written, visually told, endlessly rich.</p>
+      <div class="fade-up-4 flex gap-4 mt-10 flex-wrap">
+        <button onclick="document.getElementById('explore').scrollIntoView({behavior:'smooth'})" style="background:var(--gold);color:var(--dark);font-size:0.8rem;font-weight:600;padding:14px 32px;letter-spacing:0.06em;text-transform:uppercase;border:none;cursor:pointer;transition:background 0.3s;" onmouseover="this.style.background='var(--gold-light)'" onmouseout="this.style.background='var(--gold)'">Start exploring</button>
+        <button onclick="document.getElementById('regions').scrollIntoView({behavior:'smooth'})" style="background:transparent;color:var(--gold-light);font-size:0.8rem;font-weight:400;padding:14px 32px;letter-spacing:0.06em;text-transform:uppercase;border:1px solid rgba(201,168,124,0.3);cursor:pointer;transition:all 0.3s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='rgba(201,168,124,0.3)'">Browse regions</button>
+      </div>
+    </div>
+    <div class="mt-20 pt-8 flex gap-12 flex-wrap" style="border-top:1px solid rgba(201,168,124,0.15);">
+      <div><div class="font-display text-4xl" style="color:var(--gold);">195</div><div style="font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-top:4px;">Countries covered</div></div>
+      <div><div class="font-display text-4xl" style="color:var(--gold);">7</div><div style="font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-top:4px;">Continents</div></div>
+      <div><div class="font-display text-4xl" style="color:var(--gold);">∞</div><div style="font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-top:4px;">Stories to tell</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- REGIONS -->
+<section id="regions" class="py-24 px-6" style="background:var(--cream-dark);">
+  <div class="max-w-7xl mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-6">
+      <div>
+        <div style="font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;">Browse by region</div>
+        <h2 class="font-display" style="font-size:clamp(2rem,5vw,3.5rem);color:var(--text);line-height:1.1;">The world, explored.</h2>
+      </div>
+      <p style="max-width:380px;font-size:0.9rem;color:var(--text-muted);line-height:1.8;font-weight:300;">Every continent. Every tradition. From ancient legends to living customs — Lorewell covers it all.</p>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div class="culture-card p-6" style="background:var(--cream);" onclick="filterByRegion('africa')">
+        <div class="font-display text-5xl mb-3" style="color:var(--gold);line-height:1;">Af</div>
+        <div style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Continent</div>
+        <div style="font-size:1.1rem;font-weight:500;color:var(--text);">Africa</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;line-height:1.5;">54 countries · Ancient kingdoms · Oral traditions</div>
+      </div>
+      <div class="culture-card p-6" style="background:var(--cream);" onclick="filterByRegion('asia')">
+        <div class="font-display text-5xl mb-3" style="color:var(--gold);line-height:1;">As</div>
+        <div style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Continent</div>
+        <div style="font-size:1.1rem;font-weight:500;color:var(--text);">Asia</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;line-height:1.5;">48 countries · Deep philosophies · Ancient wisdom</div>
+      </div>
+      <div class="culture-card p-6" style="background:var(--cream);" onclick="filterByRegion('europe')">
+        <div class="font-display text-5xl mb-3" style="color:var(--gold);line-height:1;">Eu</div>
+        <div style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Continent</div>
+        <div style="font-size:1.1rem;font-weight:500;color:var(--text);">Europe</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;line-height:1.5;">44 countries · Rich history · Folk legends</div>
+      </div>
+      <div class="culture-card p-6" style="background:var(--cream);" onclick="filterByRegion('americas')">
+        <div class="font-display text-5xl mb-3" style="color:var(--gold);line-height:1;">Am</div>
+        <div style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Continent</div>
+        <div style="font-size:1.1rem;font-weight:500;color:var(--text);">Americas</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;line-height:1.5;">35 countries · Indigenous roots · Vibrant myths</div>
+      </div>
+      <div class="culture-card p-6" style="background:var(--cream);" onclick="filterByRegion('oceania')">
+        <div class="font-display text-5xl mb-3" style="color:var(--gold);line-height:1;">Oc</div>
+        <div style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Continent</div>
+        <div style="font-size:1.1rem;font-weight:500;color:var(--text);">Oceania</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;line-height:1.5;">14 countries · Island cultures · Dreamtime stories</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPLORE -->
+<section id="explore" class="py-24 px-6" style="background:var(--cream);">
+  <div class="max-w-7xl mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
+      <div>
+        <div style="font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;">Cultural stories & legends</div>
+        <h2 class="font-display" style="font-size:clamp(2rem,5vw,3.5rem);color:var(--text);line-height:1.1;">Explore & read.</h2>
+      </div>
+      <div class="flex gap-1 flex-wrap" id="filterBtns">
+        <button class="filter-btn active px-4 py-2 text-xs tracking-widest uppercase" style="color:var(--text-muted);" onclick="setFilter(this,'all')">All</button>
+        <button class="filter-btn px-4 py-2 text-xs tracking-widest uppercase" style="color:var(--text-muted);" onclick="setFilter(this,'africa')">Africa</button>
+        <button class="filter-btn px-4 py-2 text-xs tracking-widest uppercase" style="color:var(--text-muted);" onclick="setFilter(this,'asia')">Asia</button>
+        <button class="filter-btn px-4 py-2 text-xs tracking-widest uppercase" style="color:var(--text-muted);" onclick="setFilter(this,'europe')">Europe</button>
+        <button class="filter-btn px-4 py-2 text-xs tracking-widest uppercase" style="color:var(--text-muted);" onclick="setFilter(this,'americas')">Americas</button>
+        <button class="filter-btn px-4 py-2 text-xs tracking-widest uppercase" style="color:var(--text-muted);" onclick="setFilter(this,'oceania')">Oceania</button>
+        <button class="filter-btn px-4 py-2 text-xs tracking-widest uppercase" style="color:var(--text-muted);" onclick="setFilter(this,'legend')">Legends</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="storyGrid">
+
+      <!-- AFRICA STORIES -->
+      <article class="story-card group" data-category="africa" onclick="openStory('kente')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#2a1a0a;">
+          <img src="https://images.unsplash.com/photo-1578991624414-276ef23a534f?auto=format&fit=crop&w=800&q=80" alt="Kente" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Ghana · Africa</div>
+          <div class="category-badge">Customs</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Customs & dress</span><span>6 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">The Language of Kente Cloth</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Every thread tells a story. Ghana's Kente cloth is not merely fabric — it is a living text woven with proverbs, history, and identity.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="africa legend" onclick="openStory('anansi')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#1a1005;">
+          <img src="https://images.unsplash.com/photo-1516934024742-b461fba47600?auto=format&fit=crop&w=800&q=80" alt="Anansi" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Ghana · Africa</div>
+          <div class="category-badge">Legend</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Ancient legend</span><span>7 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">Anansi: The Spider Who Owns All Stories</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Before stories existed, they all belonged to the Sky God. Then a spider outsmarted everyone to win them. This is how all stories came to belong to Anansi.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="africa" onclick="openStory('griot')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#1a100a;">
+          <img src="https://images.unsplash.com/photo-1489493585363-d69421e0edd3?auto=format&fit=crop&w=800&q=80" alt="Griot" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">West Africa</div>
+          <div class="category-badge">Oral Tradition</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Oral tradition</span><span>7 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">The Griot: Africa's Living Library</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Before books, there were Griots — the sacred keepers of history, music and story. When a Griot dies, a library burns.</p>
+        </div>
+      </article>
+
+      <!-- ASIA STORIES -->
+      <article class="story-card group" data-category="asia" onclick="openStory('teaceremony')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#0a1008;">
+          <img src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=80" alt="Tea Ceremony" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Japan · Asia</div>
+          <div class="category-badge">Ceremony</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Ritual & ceremony</span><span>8 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">The Art of Japanese Tea</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Chado — the Way of Tea — transforms the simple act of making tea into a philosophy of harmony, respect, and tranquility.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="asia legend" onclick="openStory('dragonking')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#080d1a;">
+          <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" alt="Dragon King" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">China · Asia</div>
+          <div class="category-badge">Legend</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Ancient legend</span><span>9 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">The Dragon King's Underwater Palace</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Deep beneath the four seas of China, the Dragon Kings ruled from crystal palaces — gods of weather, water, and fortune whose moods determined the fate of sailors and farmers alike.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="asia legend" onclick="openStory('ramayana')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#1a0d08;">
+          <img src="https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=800&q=80" alt="Ramayana" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">India · Asia</div>
+          <div class="category-badge">Epic Legend</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Epic legend</span><span>11 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">The Ramayana: Love, Duty & the Demon King</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">One of humanity's greatest epics — a prince, a demon king, a devoted wife, and an army of monkeys in a battle that defined what it means to be righteous.</p>
+        </div>
+      </article>
+
+      <!-- EUROPE STORIES -->
+      <article class="story-card group" data-category="europe" onclick="openStory('flamenco')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#1a0808;">
+          <img src="https://images.unsplash.com/photo-1504609773096-104ff2c73ba4?auto=format&fit=crop&w=800&q=80" alt="Flamenco" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Spain · Europe</div>
+          <div class="category-badge">Dance & Music</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Dance & music</span><span>5 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">Flamenco: The Soul of Andalusia</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Born from pain and defiance, Flamenco is raw human emotion made visible — a fusion of Romani, Moorish, and Jewish cultures into something unforgettable.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="europe legend" onclick="openStory('valkyrie')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#0a0a1a;">
+          <img src="https://images.unsplash.com/photo-1531306728370-e2ebd9d7bb99?auto=format&fit=crop&w=800&q=80" alt="Valkyrie" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Norse · Europe</div>
+          <div class="category-badge">Legend</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Norse legend</span><span>8 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">The Valkyries: Choosers of the Slain</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">In the Norse cosmos, beautiful warrior maidens rode across battlefields — not to fight, but to choose which fallen warriors were worthy of Valhalla.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="europe legend" onclick="openStory('arthurian')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#0d0d10;">
+          <img src="https://images.unsplash.com/photo-1585771724684-38269d6639fd?auto=format&fit=crop&w=800&q=80" alt="Arthurian" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Britain · Europe</div>
+          <div class="category-badge">Legend</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Arthurian legend</span><span>10 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">Excalibur & the Once and Future King</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">A sword in a stone. A round table. A magical isle called Avalon. The legend of King Arthur has captivated humanity for over a thousand years — and may never die.</p>
+        </div>
+      </article>
+
+      <!-- AMERICAS STORIES -->
+      <article class="story-card group" data-category="americas" onclick="openStory('dayofthedead')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#1a0a0a;">
+          <img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80" alt="Day of the Dead" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Mexico · Americas</div>
+          <div class="category-badge">Festival</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Festival & ritual</span><span>9 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">Día de los Muertos: Celebrating Life</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Mexico's most vibrant celebration is not about death — it is a joyful reunion with ancestors where love transcends the boundary between worlds.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="americas legend" onclick="openStory('eldorado')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#1a1500;">
+          <img src="https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=800&q=80" alt="El Dorado" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">South America</div>
+          <div class="category-badge">Legend</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Ancient legend</span><span>8 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">El Dorado: The City of Gold</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Conquistadors abandoned empires and crossed jungles in pursuit of a city built entirely of gold. But the truth of El Dorado is stranger — and more beautiful — than any treasure.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="americas legend" onclick="openStory('quetzalcoatl')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#0a1a0a;">
+          <img src="https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=800&q=80" alt="Quetzalcoatl" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Aztec · Americas</div>
+          <div class="category-badge">Myth</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Aztec myth</span><span>8 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">Quetzalcoatl: The Feathered Serpent God</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">Half bird, half serpent, wholly divine — the Feathered Serpent was the Aztec god of wind, wisdom, and creation whose myth may have changed the course of history.</p>
+        </div>
+      </article>
+
+      <!-- OCEANIA STORIES -->
+      <article class="story-card group" data-category="oceania legend" onclick="openStory('dreamtime')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#100a05;">
+          <img src="https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?auto=format&fit=crop&w=800&q=80" alt="Dreamtime" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Australia · Oceania</div>
+          <div class="category-badge">Cosmology</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Myth & cosmology</span><span>10 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">The Dreamtime: Australia's Sacred Creation</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">For 65,000 years, Aboriginal Australians have navigated the world through Songlines — melodies that are simultaneously maps, laws, and creation stories.</p>
+        </div>
+      </article>
+
+      <article class="story-card group" data-category="oceania legend" onclick="openStory('maui')">
+        <div class="relative overflow-hidden mb-5" style="aspect-ratio:4/3;background:#05101a;">
+          <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80" alt="Maui" class="story-image w-full h-full object-cover transition-transform duration-700" onerror="this.style.display='none'"/>
+          <div class="story-overlay absolute inset-0 transition-opacity duration-500" style="background:rgba(26,15,10,0.5);opacity:0;"></div>
+          <div class="region-badge">Polynesia · Oceania</div>
+          <div class="category-badge">Legend</div>
+          <div class="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+            <span class="w-16 h-16 rounded-full flex items-center justify-center" style="border:1px solid var(--gold);background:rgba(26,15,10,0.5);"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs tracking-widest uppercase" style="color:var(--text-muted);"><span style="color:var(--gold);">Polynesian legend</span><span>7 min read</span></div>
+          <h3 class="font-display text-2xl transition-colors group-hover:text-[#9A7A52]" style="color:var(--text);">Maui: The Trickster Who Fished Up Islands</h3>
+          <p class="text-sm leading-relaxed line-clamp-2" style="color:var(--text-muted);">The great Polynesian demigod slowed the sun, fished entire islands from the ocean floor, and sought to grant humanity immortality — before a cricket's laugh ended everything.</p>
+        </div>
+      </article>
+
+    </div>
+
+    <div id="no-results" class="hidden text-center py-16">
+      <div class="font-display text-3xl mb-3" style="color:var(--text-muted);">No stories yet</div>
+      <p style="color:var(--text-muted);font-size:0.9rem;">More stories for this region are coming soon.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="py-24 px-6" style="background:var(--dark);">
+  <div class="max-w-7xl mx-auto grid md:grid-cols-2 gap-16 items-center">
+    <div>
+      <div style="font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:16px;">About Lorewell</div>
+      <h2 class="font-display" style="font-size:clamp(2rem,5vw,3.5rem);color:var(--cream);line-height:1.1;margin-bottom:1.5rem;">The world's cultures deserve to be <span style="color:var(--gold);font-style:italic;">heard.</span></h2>
+      <div style="font-size:0.95rem;color:rgba(250,247,242,0.55);line-height:1.9;font-weight:300;margin-bottom:2rem;">
+        <p style="margin-bottom:1rem;">Lorewell was born from a simple belief — that every culture on earth has something profound to teach us. Not as a museum piece, but as a living, breathing story.</p>
+        <p>We blend encyclopedic depth with narrative warmth and visual storytelling — so exploring another culture feels like sitting with a knowledgeable friend, not reading a textbook.</p>
+      </div>
+      <div style="display:flex;gap:2rem;padding-top:1.5rem;border-top:1px solid rgba(201,168,124,0.15);">
+        <div><div class="font-display text-3xl" style="color:var(--gold);">7</div><div style="font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-top:4px;">Continents</div></div>
+        <div><div class="font-display text-3xl" style="color:var(--gold);">195+</div><div style="font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-top:4px;">Cultures</div></div>
+        <div><div class="font-display text-3xl" style="color:var(--gold);">∞</div><div style="font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-top:4px;">Growing always</div></div>
+      </div>
+    </div>
+    <div class="relative">
+      <div class="overflow-hidden" style="aspect-ratio:4/5;">
+        <img src="https://images.unsplash.com/photo-1459478309853-2c33a60058e7?auto=format&fit=crop&w=800&q=80" alt="World cultures" class="w-full h-full object-cover"/>
+      </div>
+      <div class="absolute -bottom-6 -left-6 p-6" style="background:var(--dark-mid);border:1px solid rgba(201,168,124,0.2);max-width:220px;">
+        <div class="font-display text-xl italic mb-2" style="color:var(--gold);">"When a Griot dies, a library burns."</div>
+        <div style="font-size:0.65rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.35);">West African proverb</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER / CONTACT -->
+<footer id="contact" class="py-20 px-6" style="background:var(--dark);border-top:1px solid rgba(201,168,124,0.1);">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid md:grid-cols-3 gap-12 mb-16">
+      <div>
+        <div class="font-display text-3xl mb-2" style="color:var(--cream);">Lore<span style="color:var(--gold);">well</span></div>
+        <div class="font-display italic mb-4" style="color:rgba(201,168,124,0.6);font-size:0.95rem;">Explore the world's cultures.</div>
+        <p style="font-size:0.8rem;color:rgba(255,255,255,0.35);line-height:1.8;font-weight:300;">A product of <a href="https://zedforge-studio.vercel.app" target="_blank" style="color:var(--gold);text-decoration:none;">Zedforge Studio</a> · Built with curiosity and care.</p>
+      </div>
+      <div>
+        <div style="font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(201,168,124,0.5);margin-bottom:16px;">Explore</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <a href="#regions" style="font-size:0.85rem;color:rgba(255,255,255,0.5);text-decoration:none;" onmouseover="this.style.color='var(--gold)'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Africa</a>
+          <a href="#regions" style="font-size:0.85rem;color:rgba(255,255,255,0.5);text-decoration:none;" onmouseover="this.style.color='var(--gold)'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Asia</a>
+          <a href="#regions" style="font-size:0.85rem;color:rgba(255,255,255,0.5);text-decoration:none;" onmouseover="this.style.color='var(--gold)'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Europe</a>
+          <a href="#regions" style="font-size:0.85rem;color:rgba(255,255,255,0.5);text-decoration:none;" onmouseover="this.style.color='var(--gold)'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Americas</a>
+          <a href="#regions" style="font-size:0.85rem;color:rgba(255,255,255,0.5);text-decoration:none;" onmouseover="this.style.color='var(--gold)'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Oceania</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(201,168,124,0.5);margin-bottom:16px;">Submit a story or inquiry</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input type="text" placeholder="Your name" style="background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,124,0.15);color:var(--cream);padding:10px 14px;font-size:0.8rem;font-family:inherit;outline:none;" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='rgba(201,168,124,0.15)'"/>
+          <input type="email" placeholder="your@email.com" style="background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,124,0.15);color:var(--cream);padding:10px 14px;font-size:0.8rem;font-family:inherit;outline:none;" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='rgba(201,168,124,0.15)'"/>
+          <textarea placeholder="Your message or story idea..." rows="3" style="background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,124,0.15);color:var(--cream);padding:10px 14px;font-size:0.8rem;font-family:inherit;outline:none;resize:none;" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='rgba(201,168,124,0.15)'"></textarea>
+          <button id="contact-btn" style="background:var(--gold);color:var(--dark);font-size:0.75rem;font-weight:600;padding:12px;letter-spacing:0.08em;text-transform:uppercase;border:none;cursor:pointer;font-family:inherit;" onmouseover="this.style.background='var(--gold-light)'" onmouseout="this.style.background='var(--gold)'">Send message</button>
+        </div>
+      </div>
+    </div>
+    <div style="padding-top:1.5rem;border-top:1px solid rgba(201,168,124,0.1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+      <div style="font-size:0.7rem;color:rgba(255,255,255,0.25);letter-spacing:0.06em;">© 2025 Lorewell · A Zedforge Studio product · Kumasi, Ghana</div>
+      <a href="https://zedforge-studio.vercel.app" target="_blank" style="font-size:0.7rem;color:var(--gold);text-decoration:none;">zedforgestudio.vercel.app →</a>
+    </div>
+  </div>
+</footer>
+
+<!-- STORY MODAL -->
+<div class="story-modal" id="storyModal">
+  <div class="story-modal-backdrop"></div>
+  <button class="story-modal-close" onclick="closeStoryModal()">
+    <svg class="w-5 h-5" fill="none" stroke="white" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/></svg>
+  </button>
+  <div class="story-modal-content">
+    <div id="modalArticle" class="max-w-3xl mx-auto px-6 py-24"></div>
+  </div>
+</div>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+const isTouchDevice = ('ontouchstart' in window);
+const cursor = document.getElementById('cursor');
+if (!isTouchDevice && cursor) {
+  document.addEventListener('mousemove', e => { cursor.style.left = e.clientX+'px'; cursor.style.top = e.clientY+'px'; });
+  document.querySelectorAll('a,button,.story-card,.culture-card').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+    el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+  });
+}
+
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').style.transform = window.pageYOffset > 80 ? 'translateY(0)' : 'translateY(-100%)';
+});
+
+gsap.from('.story-card', {y:50,opacity:0,duration:0.6,stagger:0.08,ease:'power3.out',scrollTrigger:{trigger:'#storyGrid',start:'top 85%'}});
+
+document.getElementById('menuBtn')?.addEventListener('click', () => { document.getElementById('mobileMenu').style.transform='translateX(0)'; });
+document.getElementById('closeMenu')?.addEventListener('click', () => { document.getElementById('mobileMenu').style.transform='translateX(100%)'; });
+function closeMobileMenu(){ document.getElementById('mobileMenu').style.transform='translateX(100%)'; }
+
+// FIXED FILTER — shows cards whose data-category contains the filter word
+function setFilter(btn, filter) {
+  document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('active'); b.style.color='var(--text-muted)'; });
+  btn.classList.add('active');
+  const cards = document.querySelectorAll('.story-card');
+  let visibleCount = 0;
+  cards.forEach(card => {
+    const cats = card.dataset.category || '';
+    const show = filter === 'all' || cats.split(' ').includes(filter);
+    card.style.display = show ? 'block' : 'none';
+    if (show) visibleCount++;
+  });
+  document.getElementById('no-results').style.display = visibleCount === 0 ? 'block' : 'none';
+}
+
+function filterByRegion(region) {
+  document.getElementById('explore').scrollIntoView({behavior:'smooth'});
+  setTimeout(() => {
+    const btn = Array.from(document.querySelectorAll('.filter-btn')).find(b => b.textContent.trim().toLowerCase() === region.toLowerCase());
+    if (btn) setFilter(btn, region);
+  }, 700);
+}
+
+const stories = {
+  kente:{region:'Ghana · Africa',cat:'Customs & Dress',time:'6 min read',title:'The Language of Kente Cloth',img:'https://images.unsplash.com/photo-1578991624414-276ef23a534f?auto=format&fit=crop&w=1200&q=80',body:`<p>In the royal courts of the Ashanti Kingdom, no garment was more powerful than the Kente cloth. Woven in strips of silk and cotton, each pattern carried a name, a proverb, and a story — a visual language understood by every wearer and witness.</p><br/><p>The word "Kente" comes from the Akan word "kenten," meaning basket — a reference to the interlaced weaving that gives the cloth its signature geometric patterns. But Kente is far more than craft. It is communication.</p><br/><p>A pattern called "Oyokoman Adweneasa" — meaning "my skill is exhausted" — signifies that the weaver has poured everything into the cloth. "Sika Futuro" (Gold Dust) represents wealth and royalty. Each combination of color and pattern creates a unique message: gold for royalty, green for growth, red for sacrifice and spiritual energy, white for purity.</p><br/><p>Today, Kente has traveled far beyond Ghana — worn at graduations, weddings, and cultural celebrations around the world. But its meaning remains rooted in Ashanti soil, where every thread still speaks.</p>`},
+  anansi:{region:'Ghana · Africa',cat:'Ancient Legend',time:'7 min read',title:'Anansi: The Spider Who Owns All Stories',img:'https://images.unsplash.com/photo-1516934024742-b461fba47600?auto=format&fit=crop&w=1200&q=80',body:`<p>In the beginning, all the stories in the world belonged to Nyame, the Sky God. No human could tell a story without paying a price to the heavens. Then Anansi the Spider decided to change that.</p><br/><p>Anansi approached Nyame and asked to buy all the stories. Nyame laughed — a small spider, buying something so precious? The price, Nyame declared, would be three impossible things: Onini the Python, Osebo the Leopard, and Mmoboro the Hornets.</p><br/><p>But Anansi was not called the trickster for nothing. He convinced the python to lie along a branch to prove his length, then tied him up. He dug a pit and trapped the leopard. He tricked the hornets into flying into a gourd. He brought all three to Nyame.</p><br/><p>Astonished, Nyame gave Anansi all the stories. From that day forward, they became "Spider Stories" — and every tale ever told belongs a little to Anansi. It is one of the oldest explanations for why humans tell stories at all: because a clever spider once paid the price to set them free.</p>`},
+  griot:{region:'West Africa',cat:'Oral Tradition',time:'7 min read',title:"The Griot: Africa's Living Library",img:'https://images.unsplash.com/photo-1489493585363-d69421e0edd3?auto=format&fit=crop&w=1200&q=80',body:`<p>There is a saying across West Africa: "When a Griot dies, a library burns." It captures the enormous weight carried by these remarkable individuals — the historians, musicians, storytellers, and praise singers who preserved the memory of entire civilizations in their voices.</p><br/><p>Griots — known as Jeli in Manding cultures, Gewel among the Wolof — are members of a hereditary caste. Their role is not chosen; it is inherited. From childhood, they absorb thousands of years of history: the genealogies of ruling families, the stories of wars and treaties, the songs that accompanied harvests and funerals.</p><br/><p>When the Malian emperor Sundiata Keita forged his empire in the 13th century, it was Griots who remembered every detail of his rise. Centuries before the printing press reached West Africa, Griots were the archive.</p><br/><p>Today, Griots still perform at weddings, naming ceremonies, and state events. In a world drowning in digital noise, the Griot stands as a reminder that the human voice remains the most powerful storage device ever created.</p>`},
+  teaceremony:{region:'Japan · Asia',cat:'Ritual & Ceremony',time:'8 min read',title:'The Art of Japanese Tea',img:'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=1200&q=80',body:`<p>The Japanese tea ceremony — Chado, "the Way of Tea" — is not about tea. It is about presence. About the art of paying attention to a single moment with every cell of your being.</p><br/><p>Developed in the 15th and 16th centuries by tea masters like Sen no Rikyu, Chado draws from Zen Buddhist philosophy. The ceremony takes place in a small, deliberately humble tea house — a space where all worldly distinctions dissolve. Warriors remove their swords. Nobles bow like commoners.</p><br/><p>The ceremony is governed by four principles: Wa (harmony), Kei (respect), Sei (purity), and Jaku (tranquility). Every movement — from the folding of the cloth to the turning of the bowl — is intentional, practiced, and precise.</p><br/><p>To participate in Chado is to understand that beauty is not found in grand gestures, but in the patient, careful attention given to the smallest things.</p>`},
+  dragonking:{region:'China · Asia',cat:'Ancient Legend',time:'9 min read',title:"The Dragon King's Underwater Palace",img:'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',body:`<p>Deep beneath the four seas of China, the Dragon Kings ruled from palaces built of coral and crystal. These were no monsters — they were gods: the Long Wang, divine rulers of water, weather, and fortune whose moods determined whether farmers would feast or starve.</p><br/><p>Each sea had its own Dragon King: Ao Guang ruled the East Sea, Ao Qin the South, Ao Shun the West, and Ao Run the North. Their courts were filled with shrimp soldiers and crab generals, sea maidens and turtle ministers. Mortals who fell into the ocean might find themselves guests in a hall of jade, feasting on dragon banquets.</p><br/><p>The Dragon Kings could summon storms, end droughts, and flood entire kingdoms. Heroes and gods alike came to bargain with them — Sun Wukong, the Monkey King, famously stole his legendary staff from Ao Guang's armory.</p><br/><p>Even today, fishermen along China's coast burn incense to the Dragon Kings before setting sail. The sea, they know, has a king — and kings must be respected.</p>`},
+  ramayana:{region:'India · Asia',cat:'Epic Legend',time:'11 min read',title:'The Ramayana: Love, Duty & the Demon King',img:'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&q=80',body:`<p>The Ramayana is one of the oldest and most beloved stories ever told — a 24,000-verse Sanskrit epic composed by the sage Valmiki, whose themes of love, duty, and righteousness have guided millions of lives for over 2,000 years.</p><br/><p>Prince Rama, the seventh avatar of Vishnu, is the embodiment of dharma — righteous duty. When the ten-headed demon king Ravana abducts his devoted wife Sita, Rama must cross oceans and wage war on Lanka to rescue her. By his side is his loyal brother Lakshmana and the magnificent monkey warrior Hanuman.</p><br/><p>Hanuman's devotion to Rama is perhaps the most beloved element of the epic. When Rama needs a medicinal herb from the Himalayas to save Lakshmana's life, Hanuman — unable to identify the specific plant — simply lifts the entire mountain and carries it back.</p><br/><p>The Ramayana is not merely a story. In India, Indonesia, Thailand, Cambodia, and across Southeast Asia, it has been performed, painted, danced, and worshipped for millennia. To read it is to understand that duty, love, and courage are the same thing.</p>`},
+  flamenco:{region:'Spain · Europe',cat:'Dance & Music',time:'5 min read',title:'Flamenco: The Soul of Andalusia',img:'https://images.unsplash.com/photo-1504609773096-104ff2c73ba4?auto=format&fit=crop&w=1200&q=80',body:`<p>Flamenco was born in the margins — among the Romani people of southern Spain, in the neighborhoods where cultures collided and pain was transmuted into art. It is perhaps the most emotionally honest art form in the world.</p><br/><p>At the heart of Flamenco is "duende" — a concept with no direct translation, describing a mysterious creative force, a dark and irrational power. When a Flamenco dancer achieves duende, audiences weep without knowing why.</p><br/><p>The art form synthesizes elements from Moorish, Jewish, and Romani traditions — all cultures that knew persecution in Andalusia, and all of whom poured their grief and defiance into song and movement.</p><br/><p>UNESCO recognized Flamenco as Intangible Cultural Heritage in 2010. But its true home is not in a designation — it is in the smoky, intimate tablaos where a dancer stamps the floor so hard you feel it in your chest.</p>`},
+  valkyrie:{region:'Norse · Europe',cat:'Norse Legend',time:'8 min read',title:'The Valkyries: Choosers of the Slain',img:'https://images.unsplash.com/photo-1531306728370-e2ebd9d7bb99?auto=format&fit=crop&w=1200&q=80',body:`<p>In the Norse cosmos, the battlefield was never truly over when the last sword fell. There was one more presence — unseen by most, glimpsed by the dying — riding across the carnage on armored horses. The Valkyries had arrived.</p><br/><p>Their name means "Choosers of the Slain." They were divine maidens in service to Odin, the Allfather, tasked with selecting which warriors who fell in battle were worthy of Valhalla — the golden hall of the gods where the greatest heroes feasted and fought until Ragnarok.</p><br/><p>The Valkyries were not gentle angels. They were fierce, armored, and terrifying — their spears causing the northern lights when they rode. To be chosen by a Valkyrie was the highest honor a Norse warrior could receive.</p><br/><p>Figures like Brynhildr — a Valkyrie who defied Odin and was punished with mortal sleep, only to be awakened by the hero Sigurd — became some of the most dramatic characters in all of Norse mythology. Their stories echo through Wagner's Ring Cycle and inspired countless legends of warrior women across European folklore.</p>`},
+  arthurian:{region:'Britain · Europe',cat:'Arthurian Legend',time:'10 min read',title:'Excalibur & the Once and Future King',img:'https://images.unsplash.com/photo-1585771724684-38269d6639fd?auto=format&fit=crop&w=1200&q=80',body:`<p>In the dark ages after the fall of Rome, Britain was a land of chaos — warring kingdoms, desperate people, and failing hope. Into this darkness came a legend: a boy who pulled a sword from a stone and became the king who would unite the land.</p><br/><p>The legend of King Arthur is one of the most enduring in Western civilization. Its origins are murky — possibly rooted in a real Romano-British warlord of the 5th or 6th century. But over centuries, it gathered layers: Merlin the wizard, Guinevere the queen, the Knights of the Round Table, the Holy Grail, and the magical isle of Avalon.</p><br/><p>The Round Table itself is a radical idea — a table with no head, where no knight sits above another. In the brutal hierarchy of medieval Europe, this image of equals bound by honor was revolutionary.</p><br/><p>Arthur is called the Once and Future King — the legend holds that he did not die, but sleeps in Avalon, waiting to return when Britain needs him most. More than 1,500 years after the legends first took shape, people are still waiting. And still telling the story.</p>`},
+  dayofthedead:{region:'Mexico · Americas',cat:'Festival & Ritual',time:'9 min read',title:'Día de los Muertos: Celebrating Life',img:'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80',body:`<p>To the Western eye, a festival that honors the dead with marigolds, sugar skulls, and all-night dancing might seem morbid. To Mexican culture, it is the most life-affirming celebration of the year.</p><br/><p>Día de los Muertos — observed on November 1st and 2nd — traces its roots to ancient Aztec rituals. When Spanish colonizers arrived in the 16th century, they could not extinguish the tradition. Instead, it merged with Catholic observances, creating something uniquely Mexican.</p><br/><p>Families build "ofrendas" — elaborate altars laden with the favorite foods, photographs, and belongings of their departed loved ones. The belief is that for these two days, the veil between worlds thins, and the dead return to feast and celebrate with the living.</p><br/><p>Death, in this worldview, is not an ending. It is a passage. And the most loving thing you can do for those who have passed is to laugh, eat, sing, and remember them until sunrise.</p>`},
+  eldorado:{region:'South America',cat:'Ancient Legend',time:'8 min read',title:'El Dorado: The City of Gold',img:'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1200&q=80',body:`<p>No legend drove men to greater madness than El Dorado. Conquistadors who had crossed oceans and toppled empires abandoned everything at the rumor of a city built entirely of gold, somewhere in the uncharted interior of South America.</p><br/><p>The origin of the myth is beautiful in its irony. El Dorado — "The Golden One" — was not a city at all. It was a man. Specifically, it referred to a ritual of the Muisca people of Colombia, in which a new chief would be covered in gold dust and paddled to the center of Lake Guatavita, where he would dive in, washing off his gilded skin as an offering to the gods.</p><br/><p>Spanish explorers heard fragments of this story and transformed it, in their imaginations, into an entire civilization of gold. They mounted expedition after expedition — Francisco de Orellana navigated the entire Amazon in search of it. Sir Walter Raleigh lost his fortune, his reputation, and eventually his head chasing El Dorado.</p><br/><p>They never found it. But in their search, Europeans mapped an entire continent. The legend of El Dorado gave the world the Amazon — and proved that the most powerful thing in history is sometimes a misunderstood story.</p>`},
+  quetzalcoatl:{region:'Aztec · Americas',cat:'Aztec Myth',time:'8 min read',title:'Quetzalcoatl: The Feathered Serpent God',img:'https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=1200&q=80',body:`<p>Among all the gods in the Aztec pantheon, none was more complex or more beloved than Quetzalcoatl — the Feathered Serpent. Half quetzal bird, half rattlesnake, he embodied the union of sky and earth, of heavens and the underworld.</p><br/><p>Quetzalcoatl was the god of wind and learning, the patron of priests and merchants, the creator of humanity. According to myth, he descended to the underworld and retrieved the bones of previous human generations, then mixed them with his own blood to create the people of the current world.</p><br/><p>But Quetzalcoatl's myth has a darker dimension. Some accounts describe him as a divine king of the city of Tula who was tricked by his rival Tezcatlipoca into drunkenness and shame, then exiled eastward across the sea — promising one day to return.</p><br/><p>When Hernán Cortés arrived from the east in 1519, some accounts suggest the Aztec emperor Moctezuma wondered if he was Quetzalcoatl returned. Whether or not this is true, the legend of the returning Feathered Serpent became entangled with one of the most consequential misunderstandings in human history.</p>`},
+  dreamtime:{region:'Australia · Oceania',cat:'Myth & Cosmology',time:'10 min read',title:"The Dreamtime: Australia's Sacred Creation",img:'https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?auto=format&fit=crop&w=1200&q=80',body:`<p>For Australia's Aboriginal peoples — whose culture stretches back more than 65,000 years, making it the world's oldest continuous civilization — the Dreamtime is not mythology. It is the living, breathing foundation of all existence.</p><br/><p>Called "the Dreaming" or "Tjukurpa" in many Aboriginal languages, it describes the period of creation when ancestral beings rose from the earth, sky, and sea and shaped the world as they traveled — forming mountains, rivers, animals, and the laws of human life as they went.</p><br/><p>These creation journeys are called "Songlines" — invisible pathways across Australia that correspond to the routes walked by ancestral beings. To know the songs of your Songline is to hold a map of the land inside your voice. Aboriginal elders can navigate hundreds of kilometers of desert using melodies alone.</p><br/><p>The Dreamtime is also moral instruction, law, and identity. After 65,000 years, these stories are still being told — and the land still listens.</p>`},
+  maui:{region:'Polynesia · Oceania',cat:'Polynesian Legend',time:'7 min read',title:'Maui: The Trickster Who Fished Up Islands',img:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',body:`<p>Before Polynesia was an ocean scattered with islands, there was just ocean. Then Maui went fishing.</p><br/><p>Maui was a demigod — born premature, wrapped in a topknot of hair, and cast into the sea by his mother who thought him dead. He survived. More than survived — he became the greatest trickster and hero in the Polynesian world, a figure whose adventures echo from Hawaii to New Zealand to Tonga.</p><br/><p>His most famous feat was fishing the islands of Polynesia from the ocean floor. Using a magical fishhook made from his grandmother's jawbone, he cast his line into the deep sea and hauled up the North Island of New Zealand — which the Maori still call "Te Ika-a-Māui," the Fish of Maui.</p><br/><p>He also snared the sun with a rope of braided hair, forcing it to slow its passage across the sky — giving people more daylight to work and live. He brought fire to humanity by stealing it from his ancestor Mahuika. He did almost everything — almost. When Maui attempted to grant humanity immortality by crawling into the body of Hine-nui-te-pō, the goddess of death, a small bird laughed at the sight. The goddess awoke and crushed him. Death, it turns out, cannot be tricked.</p>`}
+};
+
+function openStory(id) {
+  const s = stories[id]; if (!s) return;
+  document.getElementById('modalArticle').innerHTML = `
+    <div style="margin-bottom:2rem;">
+      <div style="font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;">${s.region} · ${s.cat} · ${s.time}</div>
+      <h1 class="font-display" style="font-size:clamp(2rem,5vw,3.5rem);color:var(--cream);line-height:1.1;margin-bottom:1.5rem;">${s.title}</h1>
+      <div style="width:60px;height:1px;background:var(--gold);opacity:0.5;margin-bottom:2rem;"></div>
+    </div>
+    <div style="aspect-ratio:16/9;overflow:hidden;margin-bottom:2.5rem;"><img src="${s.img}" alt="${s.title}" style="width:100%;height:100%;object-fit:cover;"/></div>
+    <div style="font-size:1rem;color:rgba(250,247,242,0.65);line-height:1.9;font-weight:300;">${s.body}</div>
+    <div style="margin-top:3rem;padding-top:2rem;border-top:1px solid rgba(201,168,124,0.15);display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.3);">Lorewell · ${s.region}</span>
+      <button onclick="closeStoryModal()" style="font-size:0.75rem;color:var(--gold);background:none;border:none;cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;">← Back to Lorewell</button>
+    </div>`;
+  document.getElementById('storyModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  document.querySelector('.story-modal-content').scrollTop = 0;
+  const mc = document.querySelector('.story-modal-content');
+  const pb = document.getElementById('readingProgress');
+  mc.onscroll = () => { pb.style.width = (mc.scrollTop/(mc.scrollHeight-mc.clientHeight)*100)+'%'; };
+}
+
+function closeStoryModal() {
+  document.getElementById('storyModal').classList.remove('active');
+  document.body.style.overflow = '';
+  document.getElementById('readingProgress').style.width = '0%';
+}
+
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeStoryModal(); });
+
+document.getElementById('contact-btn')?.addEventListener('click', function() {
+  this.textContent = "Sent! We'll be in touch.";
+  this.style.background = '#5DCAA5';
+  setTimeout(() => { this.textContent='Send message'; this.style.background='var(--gold)'; }, 3000);
+});
+</script>
+</body>
+</html>
